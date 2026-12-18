@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kalėdų Senelis">
+<meta name="theme-color" content="#0b1016">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Kalėdų Senelis</title>
+<style>
+  :root { --ink: #fff; --dim: rgba(255,255,255,.62); --btn: rgba(255,255,255,.16); --green: #34c759; --red: #ff3b30; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #0b1016; }
+  body {
+    position: fixed; inset: 0; overflow: hidden; overscroll-behavior: none; touch-action: manipulation;
+    color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, system-ui, sans-serif;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    display: flex; justify-content: center;
+  }
+  .bg { position: absolute; inset: 0; background: linear-gradient(180deg, #223246 0%, #141d29 48%, #0a0e13 100%); }
+  .bg::before, .bg::after { content: ""; position: absolute; border-radius: 50%; filter: blur(70px); opacity: .5; }
+  .bg::before { width: 70vmin; height: 70vmin; left: -20vmin; top: -10vmin; background: #2f5d7c; }
+  .bg::after { width: 60vmin; height: 60vmin; right: -20vmin; top: 30vh; background: #3b3a6b; }
+  .screen {
+    position: relative; width: 100%; max-width: 430px; height: 100%; display: none; flex-direction: column; align-items: center;
+    padding: calc(env(safe-area-inset-top) + 56px) 28px calc(env(safe-area-inset-bottom) + 44px);
+  }
+  body.idle #contact, body.calling #call, body.connected #call, body.ended #call { display: flex; }
+
+  /* contact card */
+  .avatar {
+    width: 132px; height: 132px; border-radius: 50%; display: grid; place-items: center; font-size: 54px; font-weight: 500; letter-spacing: 1px;
+    background: linear-gradient(180deg, #a5abb8, #858b98); color: #fff; margin-top: 4vh;
+  }
+  .name { font-size: 34px; font-weight: 400; margin: 18px 0 4px; text-align: center; }
+  .sub { font-size: 18px; color: var(--dim); min-height: 24px; text-align: center; font-variant-numeric: tabular-nums; }
+  .row { margin-top: 5vh; width: 100%; background: rgba(255,255,255,.09); border-radius: 14px; padding: 12px 16px; }
+  .row small { display: block; font-size: 14px; color: var(--dim); }
+  .row span { font-size: 18px; color: #6cb6ff; }
+  .grow { flex: 1; }
+  .round { width: 78px; height: 78px; border-radius: 50%; border: 0; display: grid; place-items: center; color: #fff; padding: 0; cursor: pointer; }
+  .round svg { width: 36px; height: 36px; fill: currentColor; }
+  .round:active { filter: brightness(.8); }
+  #dial { background: var(--green); width: 84px; height: 84px; }
+  .hintline { margin-top: 12px; font-size: 16px; color: var(--dim); }
+  #note { margin-top: 10px; min-height: 22px; font-size: 15px; color: #ffb4ae; text-align: center; }
+
+  /* call */
+  #call .name { margin-top: 2vh; font-size: 36px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 78px); gap: 26px 30px; justify-content: center; margin-bottom: 9vh; }
+  .cell { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 13px; color: #fff; }
+  .cell .round { background: var(--btn); }
+  .cell .round svg { width: 32px; height: 32px; }
+  .cell.on .round { background: #fff; color: #111; }
+  #end { background: var(--red); width: 84px; height: 84px; }
+  #end svg { transform: rotate(135deg); }
+  body.ended .grid, body.ended #end { opacity: .35; pointer-events: none; }
+  @media (max-height: 640px) { .grid { gap: 16px 30px; margin-bottom: 4vh; } .screen { padding-top: calc(env(safe-area-inset-top) + 28px); } }
+</style>
+</head>
+<body class="idle">
+<div class="bg"></div>
+
+<main class="screen" id="contact">
+  <div class="avatar">KS</div>
+  <h1 class="name">Kalėdų Senelis</h1>
+  <div class="sub">Laplandija</div>
+  <div class="row"><small>mobilusis</small><span>Kalėdų Senelis</span></div>
+  <div class="grow"></div>
+  <button class="round" id="dial" aria-label="Skambinti">
+    <svg viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
+  </button>
+  <div class="hintline">skambinti</div>
+  <div id="note"></div>
+</main>
+
+<main class="screen" id="call">
+  <h1 class="name" id="who">Kalėdų Senelis</h1>
+  <div class="sub" id="status">skambinama…</div>
+  <div class="grow"></div>
+  <div class="grid">
+    <div class="cell" id="mute"><button class="round" aria-label="Nutildyti"><svg viewBox="0 0 24 24"><path d="M12 14c1.66 0 2.99-1.34 2.99-3L15 5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z"/><path d="M3.3 4.7 4.7 3.3 20.7 19.3 19.3 20.7z"/></svg></button>nutildyti</div>
+    <div class="cell deco"><button class="round" aria-label="Klaviatūra"><svg viewBox="0 0 24 24"><g><circle cx="5" cy="4.5" r="2"/><circle cx="12" cy="4.5" r="2"/><circle cx="19" cy="4.5" r="2"/><circle cx="5" cy="11" r="2"/><circle cx="12" cy="11" r="2"/><circle cx="19" cy="11" r="2"/><circle cx="5" cy="17.5" r="2"/><circle cx="12" cy="17.5" r="2"/><circle cx="19" cy="17.5" r="2"/></g></svg></button>klaviatūra</div>
+    <div class="cell on" id="speaker"><button class="round" aria-label="Garsiakalbis"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg></button>garsiakalbis</div>
+    <div class="cell deco"><button class="round" aria-label="Pridėti"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>pridėti</div>
+    <div class="cell deco"><button class="round" aria-label="Vaizdas"><svg viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg></button>vaizdas</div>
+    <div class="cell deco"><button class="round" aria-label="Adresatai"><svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg></button>adresatai</div>
+  </div>
+  <button class="round" id="end" aria-label="Baigti">
+    <svg viewBox="0 0 24 24"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg>
+  </button>
+</main>
+
+<script type="module">
+import { Conversation } from "https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.26.0/+esm";
+
+const params = new URLSearchParams(location.search);
+// the agent id is not in this file: it comes in the link once and is remembered on this phone.
+// After # the browser keeps it to itself; after ? it would also reach the web server's log
+const LINK_KEY = new URLSearchParams(location.hash.slice(1)).get("a") || params.get("a");
+if (LINK_KEY) { try { localStorage.setItem("senelis.agent", LINK_KEY); } catch {} }
+const AGENT_ID = LINK_KEY || (() => { try { return localStorage.getItem("senelis.agent"); } catch { return ""; } })() || "";
+const CONNECTION = params.get("c") === "ws" ? "websocket" : "webrtc";
+// ?vol=0 makes a silent test call: no ringback and Santa's voice muted
+const VOLUME = params.has("vol") ? Number(params.get("vol")) : 1;
+const DEBUG = params.has("debug");
+const RING_BEFORE_ANSWER_MS = 3200, RING_EVERY_MS = 4000, LONG_PRESS_MS = 900;
+const $ = (id) => document.getElementById(id);
+const body = document.body;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+let conversation = null, callId = 0, state = "idle", startedAt = 0, clock = null;
+let ac = null, ringOut = null, ringTimer = null, wake = null;
+let wrapped = false, saidBye = false, wrapTimer = null, muted = false, speaking = false;
+
+function setState(s) { state = s; body.className = s; }
+
+const MONTHS = ["sausio", "vasario", "kovo", "balandžio", "gegužės", "birželio", "liepos", "rugpjūčio", "rugsėjo", "spalio", "lapkričio", "gruodžio"];
+const DAYS = ["sekmadienis", "pirmadienis", "antradienis", "trečiadienis", "ketvirtadienis", "penktadienis", "šeštadienis"];
+// what Santa is told about today, so he knows how far Christmas is and whether it has passed
+function today() {
+  const d = new Date(), m = d.getMonth(), day = d.getDate();
+  let where = "Iki Kalėdų dar toli.";
+  if (m === 11 && day < 24) where = `Iki Kūčių liko dienų: ${24 - day}. Dovanos dar ruošiamos.`;
+  else if (m === 11 && day === 24) where = "Šiandien Kūčios. Šiąnakt keliausi pas vaikus su dovanomis.";
+  else if (m === 11 && day <= 26) where = "Šiandien Kalėdos. Dovanas jau išvežiojai.";
+  else if ((m === 11 && day > 26) || m === 0) where = "Kalėdos jau praėjo. Dovanas išvežiojai, dabar ilsiesi po kelionės.";
+  return `${MONTHS[m]} ${day} d., ${DAYS[d.getDay()]}. ${where}`;
+}
+
+function audio() {
+  if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)();
+  if (ac.state === "suspended") ac.resume();
+  return ac;
+}
+function beep(out, at, dur, vol = 0.14 * VOLUME) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.frequency.value = 425;
+  g.gain.setValueAtTime(0, at);
+  g.gain.linearRampToValueAtTime(vol, at + 0.02);
+  g.gain.setValueAtTime(vol, at + dur - 0.03);
+  g.gain.linearRampToValueAtTime(0, at + dur);
+  o.connect(g).connect(out);
+  o.start(at); o.stop(at + dur + 0.05);
+}
+// the European ringback: one second of 425 Hz, then silence, until Santa picks up
+function startRing() {
+  audio();
+  ringOut = ac.createGain(); ringOut.connect(ac.destination);
+  const ring = () => beep(ringOut, ac.currentTime + 0.05, 1);
+  ring(); ringTimer = setInterval(ring, RING_EVERY_MS);
+}
+function stopRing() {
+  clearInterval(ringTimer); ringTimer = null;
+  if (ringOut) { try { ringOut.gain.setValueAtTime(0, ac.currentTime); ringOut.disconnect(); } catch {} ringOut = null; }
+}
+function endBeeps() {
+  try { audio(); for (let i = 0; i < 3; i++) beep(ac.destination, ac.currentTime + 0.1 + i * 0.5, 0.25); } catch {}
+}
+
+async function keepAwake() { try { wake = await navigator.wakeLock?.request("screen"); } catch {} }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && (state === "calling" || state === "connected")) keepAwake(); });
+
+function tick() {
+  const s = Math.floor((Date.now() - startedAt) / 1000);
+  $("status").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+}
+function onConnected(id) {
+  if (id !== callId || state !== "calling") return;
+  stopRing();
+  setState("connected");
+  startedAt = Date.now(); tick(); clock = setInterval(tick, 500);
+}
+
+// leaves the call screen: the line is closed, three short beeps, then back to the contact card
+function finish(text, note = "") {
+  callId++;
+  stopRing(); clearInterval(clock); clearInterval(wrapTimer);
+  const c = conversation; conversation = null;
+  if (c) { try { c.endSession(); } catch {} }
+  try { wake?.release(); } catch {} wake = null;
+  wrapped = false; saidBye = false; speaking = false; muted = false; $("mute").classList.remove("on");
+  setState("ended");
+  $("status").textContent = text;
+  endBeeps();
+  setTimeout(() => { if (state === "ended") { setState("idle"); $("note").textContent = note; } }, 2200);
+}
+
+async function call() {
+  if (state !== "idle") return;
+  const id = ++callId;
+  $("note").textContent = "";
+  $("status").textContent = "skambinama…";
+  setState("calling");
+  audio();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream.getTracks().forEach((t) => t.stop());
+  } catch (e) {
+    console.error("Senelis:", e);
+    if (id === callId) { callId++; setState("idle"); $("note").textContent = "Leiskite naudoti mikrofoną ir bandykite dar kartą."; }
+    return;
+  }
+  if (id !== callId) return;
+  startRing(); keepAwake();
+  await sleep(RING_BEFORE_ANSWER_MS);
+  if (id !== callId) return;
+  try {
+    if (!AGENT_ID) throw new Error("no agent id");
+    const c = await Conversation.startSession({
+      agentId: AGENT_ID,
+      connectionType: CONNECTION,
+      dynamicVariables: { siandien: today() },
+      onConnect: () => onConnected(id),
+      onDisconnect: () => { if (id === callId) finish("pokalbis baigtas"); },
+      onError: (e) => console.error("Senelis:", e),
+      onModeChange: ({ mode }) => {
+        if (id !== callId) return;
+        speaking = mode === "speaking";
+        if (speaking && wrapped) saidBye = true;
+        if (DEBUG) console.log("Senelis mode", mode, ((Date.now() - startedAt) / 1000).toFixed(1));
+      },
+    });
+    if (id !== callId) { try { await c.endSession(); } catch {} return; }
+    conversation = c;
+    if (VOLUME !== 1) { try { c.setVolume({ volume: VOLUME }); } catch {} }
+    onConnected(id);
+  } catch (e) {
+    console.error("Senelis:", e);
+    if (id === callId) finish("neatsiliepia", "Senelis dabar neatsiliepia. Pabandykite truputį vėliau.");
+  }
+}
+
+// a grown-up's quiet way to end: Santa says goodbye himself, and the line closes when he has finished.
+// "Finished" is 1.8 s without speaking after the goodbye began: the speaking mode drops for up to 0.6 s
+// between sentences, and on 2026-12-18 hanging up on the first such gap cut the goodbye in half.
+// The output level only proves he started; it decays too slowly to time the end
+function wrapUp() {
+  if (wrapped || !conversation) return;
+  wrapped = true; saidBye = false;
+  const id = callId, asked = Date.now();
+  let quietSince = 0;
+  try { conversation.sendUserMessage("Seneli, mums jau laikas baigti pokalbį. Trumpai ir šiltai atsisveikink."); } catch (e) { console.error("Senelis:", e); }
+  wrapTimer = setInterval(() => {
+    if (id !== callId) { clearInterval(wrapTimer); return; }
+    let level = 0;
+    try { level = conversation?.getOutputVolume?.() ?? 0; } catch {}
+    if (level > 0.02) saidBye = true;
+    if (!saidBye || speaking) quietSince = 0;
+    else if (!quietSince) quietSince = Date.now();
+    if (DEBUG) console.log("Senelis wrap", speaking, level.toFixed(3), quietSince ? Date.now() - quietSince : 0);
+    if ((quietSince && Date.now() - quietSince > 1800) || Date.now() - asked > 45000) finish("pokalbis baigtas");
+  }, 250);
+}
+
+$("dial").onclick = call;
+$("end").onclick = () => { if (state === "calling" || state === "connected") finish("pokalbis baigtas"); };
+$("mute").onclick = () => {
+  muted = !muted; $("mute").classList.toggle("on", muted);
+  try { conversation?.setMicMuted(muted); } catch (e) { console.error("Senelis:", e); }
+};
+$("speaker").onclick = () => $("speaker").classList.toggle("on");
+for (const el of document.querySelectorAll(".deco")) el.onclick = () => { el.classList.add("on"); setTimeout(() => el.classList.remove("on"), 180); };
+
+let press = null;
+$("who").addEventListener("pointerdown", () => { press = setTimeout(wrapUp, LONG_PRESS_MS); });
+for (const ev of ["pointerup", "pointerleave", "pointercancel"]) $("who").addEventListener(ev, () => clearTimeout(press));
+document.addEventListener("contextmenu", (e) => e.preventDefault());
+</script>
+</body>
+</html>
