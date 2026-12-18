@@ -68,7 +68,7 @@
 <div class="bg"></div>
 
 <main class="screen" id="contact">
-  <div class="avatar">KS</div>
+  <div class="avatar" id="avatar">KS</div>
   <h1 class="name">Kalėdų Senelis</h1>
   <div class="sub">Laplandija</div>
   <div class="row"><small>mobilusis</small><span>Kalėdų Senelis</span></div>
@@ -134,6 +134,47 @@ let conversation = null, callId = 0, state = "idle", startedAt = 0, clock = null
 let ac = null, ringOut = null, ringTimer = null, wake = null;
 let wrapped = false, saidBye = false, wrapTimer = null, muted = false, speaking = false;
 
+// notes of earlier calls, so Santa does not tell the same child the same things again.
+// They stay on this phone and go to Santa as {{anksciau}} when the next call starts.
+// A link with ?pamirsk wipes them, and so does holding the picture on the contact card for three seconds
+const NOTES_KEY = "senelis.calls", NO_CALLS = "Ankstesnių skambučių nebuvo.";
+const NOTES_MAX = 8000, CALL_MAX = 4000, CALLS_KEPT = 6, SANTA_LINE = 200, CHILD_LINE = 120;
+const WRAP_REQUEST = "Seneli, mums jau laikas baigti pokalbį. Trumpai ir šiltai atsisveikink.";
+let said = [], heardChild = false;
+if (params.has("pamirsk")) { try { localStorage.removeItem(NOTES_KEY); } catch {} }
+function savedCalls() {
+  try { const c = JSON.parse(localStorage.getItem(NOTES_KEY)); return Array.isArray(c) ? c : []; } catch { return []; }
+}
+// the newest calls that fit, oldest first
+function earlier() {
+  const out = []; let room = NOTES_MAX;
+  for (const c of savedCalls().reverse()) {
+    const text = `[${c.when}]\n${c.text}`;
+    if (text.length > room) break;
+    out.unshift(text); room -= text.length;
+  }
+  return out.length ? out.join("\n\n") : NO_CALLS;
+}
+function note(source, message) {
+  if (typeof message !== "string" || message === WRAP_REQUEST) return;
+  const child = source === "user";
+  const text = message.replace(/\[[^\]]*\]/g, "").replace(/[{}<>\[\]]/g, "").replace(/\s+/g, " ").trim().slice(0, child ? CHILD_LINE : SANTA_LINE);
+  if (!text) return;
+  if (child) heardChild = true;
+  said.push(`${child ? "Vaikas" : "Senelis"}: ${text}`);
+}
+// a call in which nobody spoke to Santa is not worth remembering
+function keepNotes() {
+  const lines = said, spoke = heardChild;
+  said = []; heardChild = false;
+  if (!spoke) return;
+  let text = "";
+  for (const l of lines) { if (text.length + l.length + 1 > CALL_MAX) break; text += (text ? "\n" : "") + l; }
+  const d = new Date();
+  const when = `${MONTHS[d.getMonth()]} ${d.getDate()} d., ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  try { localStorage.setItem(NOTES_KEY, JSON.stringify([...savedCalls(), { when, text }].slice(-CALLS_KEPT))); } catch (e) { console.error("Senelis:", e); }
+}
+
 function setState(s) { state = s; body.className = s; }
 
 const MONTHS = ["sausio", "vasario", "kovo", "balandžio", "gegužės", "birželio", "liepos", "rugpjūčio", "rugsėjo", "spalio", "lapkričio", "gruodžio"];
@@ -197,6 +238,7 @@ function onConnected(id) {
 function finish(text, note = "") {
   callId++;
   stopRing(); clearInterval(clock); clearInterval(wrapTimer);
+  keepNotes();
   const c = conversation; conversation = null;
   if (c) { try { c.endSession(); } catch {} }
   try { wake?.release(); } catch {} wake = null;
@@ -212,6 +254,7 @@ async function call() {
   const id = ++callId;
   $("note").textContent = "";
   $("status").textContent = "skambinama…";
+  said = []; heardChild = false;
   setState("calling");
   audio();
   try {
@@ -233,7 +276,8 @@ async function call() {
     const c = await Conversation.startSession({
       agentId: AGENT_ID,
       connectionType: CONNECTION,
-      dynamicVariables: { siandien: today() },
+      dynamicVariables: { siandien: today(), anksciau: earlier() },
+      onMessage: (m) => { if (DEBUG) console.log("Senelis message", JSON.stringify(m)); if (id === callId) note(m.source, m.message); },
       onConnect: () => onConnected(id),
       onDisconnect: () => { if (id === callId) finish("pokalbis baigtas"); },
       onError: (e) => console.error("Senelis:", e),
@@ -246,6 +290,8 @@ async function call() {
     });
     if (id !== callId) { try { await c.endSession(); } catch {} return; }
     conversation = c;
+    // typed lines are not echoed back as the child's speech, so a test notes them itself
+    if (DEBUG) window.say = (text) => { note("user", text); c.sendUserMessage(text); };
     if (VOLUME !== 1) { try { c.setVolume({ volume: VOLUME }); } catch {} }
     onConnected(id);
   } catch (e) {
@@ -263,7 +309,7 @@ function wrapUp() {
   wrapped = true; saidBye = false;
   const id = callId, asked = Date.now();
   let quietSince = 0;
-  try { conversation.sendUserMessage("Seneli, mums jau laikas baigti pokalbį. Trumpai ir šiltai atsisveikink."); } catch (e) { console.error("Senelis:", e); }
+  try { conversation.sendUserMessage(WRAP_REQUEST); } catch (e) { console.error("Senelis:", e); }
   wrapTimer = setInterval(() => {
     if (id !== callId) { clearInterval(wrapTimer); return; }
     let level = 0;
@@ -288,6 +334,11 @@ for (const el of document.querySelectorAll(".deco")) el.onclick = () => { el.cla
 let press = null;
 $("who").addEventListener("pointerdown", () => { press = setTimeout(wrapUp, LONG_PRESS_MS); });
 for (const ev of ["pointerup", "pointerleave", "pointercancel"]) $("who").addEventListener(ev, () => clearTimeout(press));
+let wipe = null;
+$("avatar").addEventListener("pointerdown", () => {
+  wipe = setTimeout(() => { try { localStorage.removeItem(NOTES_KEY); } catch {} $("note").textContent = "Skambučių užrašai ištrinti."; }, 3000);
+});
+for (const ev of ["pointerup", "pointerleave", "pointercancel"]) $("avatar").addEventListener(ev, () => clearTimeout(wipe));
 document.addEventListener("contextmenu", (e) => e.preventDefault());
 </script>
 </body>
