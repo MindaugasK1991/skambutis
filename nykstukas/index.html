@@ -179,15 +179,30 @@ function setState(s) { state = s; body.className = s; }
 
 const MONTHS = ["sausio", "vasario", "kovo", "balandžio", "gegužės", "birželio", "liepos", "rugpjūčio", "rugsėjo", "spalio", "lapkričio", "gruodžio"];
 const DAYS = ["sekmadienis", "pirmadienis", "antradienis", "trečiadienis", "ketvirtadienis", "penktadienis", "šeštadienis"];
-// what the elf is told about today, so he knows how far Christmas is and whether it has passed
-function today() {
-  const d = new Date(), m = d.getMonth(), day = d.getDate();
-  let where = "Iki Kalėdų dar toli.";
-  if (m === 11 && day < 24) where = `Iki Kūčių liko dienų: ${24 - day}. Dovanos dar ruošiamos.`;
-  else if (m === 11 && day === 24) where = "Šiandien Kūčios. Šiąnakt Senelis keliaus pas vaikus su dovanomis.";
-  else if (m === 11 && day <= 26) where = "Šiandien Kalėdos. Senelis dovanas jau išvežiojo.";
-  else if ((m === 11 && day > 26) || m === 0) where = "Kalėdos jau praėjo. Senelis dovanas išvežiojo, dirbtuvėse dabar ramu.";
-  return `${MONTHS[m]} ${day} d., ${DAYS[d.getDay()]}. ${where}`;
+const DAYS_ON = ["sekmadienį", "pirmadienį", "antradienį", "trečiadienį", "ketvirtadienį", "penktadienį", "šeštadienį"];
+// "6 dienos", "21 diena", "12 dienų"; after "prieš" the same count reads "6 dienas", "21 dieną", "12 dienų"
+function days(n, ago = false) {
+  const one = n % 10 === 1 && n % 100 !== 11, few = n % 10 >= 2 && (n % 100 < 10 || n % 100 >= 20);
+  return `${n} ${one ? (ago ? "dieną" : "diena") : few ? (ago ? "dienas" : "dienos") : "dienų"}`;
+}
+// what the elf is told about today: the date, the weekday, the time of day and how far Christmas is, before or after
+function today(d = new Date()) {
+  const y = d.getFullYear(), m = d.getMonth(), day = d.getDate(), h = d.getHours();
+  const midnight = new Date(y, m, day);
+  const until = (date) => Math.round((date - midnight) / 86400000);
+  const part = h < 5 ? "naktis" : h < 11 ? "rytas" : h < 17 ? "diena" : h < 21 ? "vakaras" : "vėlus vakaras";
+  const now = `Šiandien ${y} m. ${MONTHS[m]} ${day} d., ${DAYS[d.getDay()]}. Dabar ${part}, ${String(h).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}.`;
+  const toEve = until(new Date(y, 11, 24)), sinceLast = -until(new Date(y - 1, 11, 25));
+  const coming = `Kūčios bus ${DAYS_ON[new Date(y, 11, 24).getDay()]}, pirma Kalėdų diena ${DAYS_ON[new Date(y, 11, 25).getDay()]}.`;
+  let where;
+  if (toEve === 0) where = "Šiandien Kūčios. Rytoj pirma Kalėdų diena. Dovanos vaikams išvežiojamos šiąnakt.";
+  else if (toEve === -1) where = "Šiandien pirma Kalėdų diena. Dovanos išvežiotos praėjusią naktį.";
+  else if (toEve === -2) where = "Šiandien antra Kalėdų diena. Dovanos jau išvežiotos.";
+  else if (toEve < -2) where = `Kalėdos jau praėjo: pirma Kalėdų diena buvo prieš ${days(-toEve - 1, true)}. Dovanos jau išvežiotos. Iki Naujųjų metų liko ${days(until(new Date(y + 1, 0, 1)))}.`;
+  else if (sinceLast <= 60) where = `Kalėdos jau praėjo: pirma Kalėdų diena buvo prieš ${days(sinceLast, true)}. Dovanos jau išvežiotos. Iki kitų Kūčių liko ${days(toEve)}.`;
+  else if (toEve === 1) where = "Kalėdos dar neatėjo. Rytoj Kūčios, poryt pirma Kalėdų diena.";
+  else where = `Kalėdos dar neatėjo${toEve > 45 ? " ir iki jų dar toli" : ""}. Iki Kūčių liko ${days(toEve)}, iki pirmos Kalėdų dienos liko ${days(toEve + 1)}. ${coming}`;
+  return `${now} ${where}`;
 }
 
 function audio() {
