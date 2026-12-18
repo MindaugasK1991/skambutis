@@ -102,10 +102,25 @@ import { Conversation } from "https://cdn.jsdelivr.net/npm/@elevenlabs/client@1.
 
 const params = new URLSearchParams(location.search);
 // the agent id is not in this file: it comes in the link once and is remembered on this phone.
-// After # the browser keeps it to itself; after ? it would also reach the web server's log
-const LINK_KEY = new URLSearchParams(location.hash.slice(1)).get("a") || params.get("a");
-if (LINK_KEY) { try { localStorage.setItem("senelis.agent", LINK_KEY); } catch {} }
-const AGENT_ID = LINK_KEY || (() => { try { return localStorage.getItem("senelis.agent"); } catch { return ""; } })() || "";
+// After # the browser keeps it to itself; after ? it would also reach the web server's log.
+// Only an id whose SHA-256 is listed here is accepted, so a link made by someone else cannot
+// point this page at another agent; the hash does not give the id away
+const KEY_SHA256 = ["0acbdbadf3617aa7ebb7170e919df4991c4a3a22506c0a1fb68b8cb1e7ecefd4"];
+async function trusted(id) {
+  if (!/^agent_[a-z0-9]{10,60}$/.test(id || "")) return false;
+  const sum = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(id));
+  return KEY_SHA256.includes([...new Uint8Array(sum)].map((b) => b.toString(16).padStart(2, "0")).join(""));
+}
+let AGENT_ID = "";
+const keyReady = (async () => {
+  let stored = "";
+  try { stored = localStorage.getItem("senelis.agent") || ""; } catch {}
+  const link = new URLSearchParams(location.hash.slice(1)).get("a") || params.get("a");
+  for (const id of [link, stored]) {
+    if (await trusted(id)) { AGENT_ID = id; break; }
+  }
+  try { if (AGENT_ID) localStorage.setItem("senelis.agent", AGENT_ID); else localStorage.removeItem("senelis.agent"); } catch {}
+})().catch((e) => console.error("Senelis:", e));
 const CONNECTION = params.get("c") === "ws" ? "websocket" : "webrtc";
 // ?vol=0 makes a silent test call: no ringback and Santa's voice muted
 const VOLUME = params.has("vol") ? Number(params.get("vol")) : 1;
@@ -212,6 +227,8 @@ async function call() {
   await sleep(RING_BEFORE_ANSWER_MS);
   if (id !== callId) return;
   try {
+    await keyReady;
+    if (id !== callId) return;
     if (!AGENT_ID) throw new Error("no agent id");
     const c = await Conversation.startSession({
       agentId: AGENT_ID,
